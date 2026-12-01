@@ -5,6 +5,10 @@ import logging
 
 _logger = logging.getLogger(__name__)
 
+# Tipi di scrittura che concorrono alla quota annua di ammortamento
+# (escluse rivalutazioni/svalutazioni, vendite e dismissioni).
+DEPRECIATION_MOVE_TYPES = (False, 'depreciation')
+
 
 class AccountAsset(models.Model):
     _inherit = "account.asset"
@@ -44,7 +48,7 @@ class AccountAsset(models.Model):
             self.write({'depreciation_move_ids': [Command.set([])]})
 
     # ------------------------------------------------------------------
-    # Calcolo del piano di ammortamento
+    # Regole di calcolo (art. 102 TUIR)
     # ------------------------------------------------------------------
 
     def _get_percentage_start_date(self):
@@ -52,87 +56,137 @@ class AccountAsset(models.Model):
         self.ensure_one()
         return self.prorata_date or self.acquisition_date or fields.Date.today()
 
-    def _get_percentage_schedule(self):
+    def _get_percentage_amounts(self):
         """
-        Restituisce la lista degli importi annuali secondo la regola fiscale italiana.
+        Restituisce (rata primo anno, rata annua piena).
 
         Regola generale (art. 102 TUIR):
-          - Anno 1  : base × (rate / 2)
-          - Anno 2..N : base × rate   (finché il residuo è ≥ importo pieno)
-          - Anno N+1 : residuo (pari a base × rate / 2)
+          - Anno 1    : base × (rate / 2)
+          - Anno 2..N : base × rate
+          - Ultimo    : il residuo
 
-        Se la Data pro rata cade in un anno successivo a quello di acquisto,
-        il 50% non si applica: il primo anno del piano è a rata piena.
+        Rata piena già dal primo anno se:
+          - il conto cespite inizia per 03;
+          - la Data pro rata cade in un anno successivo a quello di acquisto
+            (il 50% vale solo per l'anno di acquisto).
 
-        Eccezione — conto cespite che inizia per 03:
-          l'anno 1 usa la rata piena (base × rate), senza dimezzamento. Il piano
-          prosegue negli anni successivi fino a esaurire la base.
-
-        La rata annua è calcolata su total_depreciable_value (original_value - salvage_value);
-        il piano si ferma quando si esaurisce il residuo (base - already_depreciated_amount_import).
-
-        Esempio con base 9.000 € e rate 20%:
-          Anno 1 →    900 € (10%)
-          Anno 2 →  1.800 € (20%)
-          ...
-          Anno 6 →    900 € (10% residuo)
-          Totale  → 9.000 € in 6 anni
-
-        Stesso esempio con conto cespite 03xxxx:
-          Anno 1..5 → 1.800 € (20%) — totale 9.000 € in 5 anni
+        La base è total_depreciable_value (original_value - salvage_value).
+        La percentuale è il campo standard "Fattore decrescente"
+        (method_progress_factor), in scala 0-1.
         """
         self.ensure_one()
-
         base = self.total_depreciable_value
         if not base or not self.method_progress_factor:
-            return []
+            return 0.0, 0.0
 
-        # La percentuale annua è il campo standard "Fattore decrescente"
-        # (method_progress_factor), in scala 0-1 (widget percentage di Odoo 18).
-        annual_amount = round(base * self.method_progress_factor, 2)
+        annual_amount = self.currency_id.round(base * self.method_progress_factor)
 
-        # Conti cespite che iniziano per 03: rata piena già dal primo anno.
-        conto_cespite = self.account_asset_id.code or ''
-        # Il 50% (art. 102 TUIR) vale solo per l'anno di acquisto: se la Data pro rata
-        # cade in un anno successivo, il primo anno del piano è a rata piena.
         start_date = self._get_percentage_start_date()
         acquisition_year = (self.acquisition_date or start_date).year
+        conto_cespite = self.account_asset_id.code or ''
         if conto_cespite.startswith('03') or start_date.year != acquisition_year:
             first_year_amount = annual_amount
         else:
-            first_year_amount = round(annual_amount / 2.0, 2)
+            first_year_amount = self.currency_id.round(annual_amount / 2.0)
+        return first_year_amount, annual_amount
 
-        # Le quote degli anni precedenti alla Data pro rata sono già nell'importo
-        # "già ammortizzato": il piano parte dalla Data pro rata e copre solo il residuo.
-        schedule = []
-        remaining = round(base - self.already_depreciated_amount_import, 2)
-        year_idx = 0
+    def _get_percentage_year_quota(self, year):
+        """Quota fiscale complessiva spettante per l'anno solare `year`."""
+        self.ensure_one()
+        start_year = self._get_percentage_start_date().year
+        if year < start_year:
+            return 0.0
+        first_year_amount, annual_amount = self._get_percentage_amounts()
+        return first_year_amount if year == start_year else annual_amount
 
-        while remaining > 0.005:
-            year_idx += 1
+    def _get_percentage_active_moves(self):
+        """
+        Scritture di ammortamento valide: bozze e registrate non stornate
+        (stesso criterio usato dallo standard in _create_move_before_date).
+        """
+        self.ensure_one()
+        moves = self.depreciation_move_ids
+        posted = moves.filtered(lambda m: m.state == 'posted')
+        reversed_moves = self.env['account.move'].search([
+            ('reversed_entry_id', 'in', posted.ids),
+            ('state', '=', 'posted'),
+        ]).mapped('reversed_entry_id')
+        return moves.filtered(
+            lambda m: m.state == 'draft' or (
+                m.state == 'posted'
+                and not m.reversed_entry_id
+                and m not in reversed_moves
+            )
+        )
 
-            if year_idx == 1:
-                amount = first_year_amount
-            else:
-                amount = annual_amount
-
-            # Ultima rata: non superare mai il residuo
-            if amount >= remaining - 0.005:
-                amount = round(remaining, 2)
-
-            schedule.append(round(amount, 2))
-            remaining = round(remaining - amount, 2)
-
-        return schedule
+    def _get_percentage_depreciated_in_year(self, year, before_date=None):
+        """
+        Importo già ammortizzato nell'anno `year` (solo quote di ammortamento,
+        non rivalutazioni/svalutazioni), eventualmente limitato alle scritture
+        con data < before_date.
+        """
+        self.ensure_one()
+        moves = self._get_percentage_active_moves().filtered(
+            lambda m: m.date.year == year
+            and m.asset_move_type in DEPRECIATION_MOVE_TYPES
+            and (not before_date or m.date < before_date)
+        )
+        return sum(moves.mapped('depreciation_value'))
 
     # ------------------------------------------------------------------
-    # Override compute_depreciation_board (allineato a Odoo 18)
+    # Quota per un periodo parziale (usata dallo standard)
+    # ------------------------------------------------------------------
+
+    def _compute_board_amount(self, residual_amount, period_start_date, period_end_date, *args, **kwargs):
+        """
+        Lo standard (_create_move_before_date, usato da Modifica ammortamento,
+        Sospendi, Vendi e Dismetti) calcola qui la quota dall'ultima scrittura
+        fino alla data dell'operazione. Il metodo standard gestisce solo
+        linear/degressive: con 'percentage' andava in UnboundLocalError.
+
+        Per 'percentage' la quota è la parte ancora da ammortizzare della quota
+        fiscale dell'anno, ripartita in proporzione ai giorni del periodo.
+        La differenza fino alla quota annua viene registrata al 31/12 da
+        _compute_percentage_board, così il totale dell'anno resta invariato.
+
+        Ritorna (giorni del periodo, importo), come lo standard.
+        """
+        if self.method != 'percentage':
+            return super()._compute_board_amount(
+                residual_amount, period_start_date, period_end_date, *args, **kwargs
+            )
+
+        self.ensure_one()
+        days = (period_end_date - period_start_date).days + 1
+        if self.currency_id.compare_amounts(residual_amount, 0) <= 0 or days <= 0:
+            return max(days, 0), 0.0
+
+        amount = 0.0
+        current = period_start_date
+        while current <= period_end_date:
+            year_end = datetime.date(current.year, 12, 31)
+            chunk_end = min(period_end_date, year_end)
+            quota_left = max(
+                self._get_percentage_year_quota(current.year)
+                - self._get_percentage_depreciated_in_year(current.year, before_date=current),
+                0.0,
+            )
+            days_left_in_year = (year_end - current).days + 1
+            days_in_chunk = (chunk_end - current).days + 1
+            amount += quota_left * days_in_chunk / days_left_in_year
+            current = year_end + datetime.timedelta(days=1)
+
+        amount = self.currency_id.round(min(amount, residual_amount))
+        return days, amount
+
+    # ------------------------------------------------------------------
+    # Override compute_depreciation_board
     # ------------------------------------------------------------------
 
     def compute_depreciation_board(self, date=False):
         """
         Per i cespiti con metodo 'percentage' usa la logica personalizzata;
-        per tutti gli altri delega al metodo standard di Odoo 18.
+        per tutti gli altri delega al metodo standard.
         """
         percentage_assets = self.filtered(lambda a: a.method == 'percentage')
         other_assets = self - percentage_assets
@@ -142,81 +196,87 @@ class AccountAsset(models.Model):
 
         for asset in percentage_assets:
             asset._compute_percentage_board(date)
+        return True
 
     def _compute_percentage_board(self, date=False):
         """
-        Genera le mosse di ammortamento per il metodo percentuale fiscale.
+        Genera le scritture di ammortamento per il metodo percentuale fiscale.
 
-        Strategia (allineata a compute_depreciation_board di Odoo 18):
-        1. Le mosse già registrate (state='posted') vengono conservate.
-        2. Le mosse in bozza (state='draft') con data >= date vengono cancellate e rigenerate.
-        3. Il piano parte dalla Data pro rata e copre il residuo (base depreciable meno
-           already_depreciated_amount_import); si saltano le rate con data
-           <= ultima mossa registrata.
-        4. I movimenti con data nel passato (cespite 'open') vengono postati
-           automaticamente, coerentemente con il flusso standard di Odoo 18.
+        1. Le bozze con data >= date vengono cancellate e rigenerate; le scritture
+           registrate (e le bozze precedenti a date) restano.
+        2. Il residuo da ammortizzare è quello reale:
+           base - già ammortizzato importato - scritture valide esistenti
+           (incluse quote parziali e svalutazioni registrate dalla Modifica ammortamento).
+        3. Il piano riparte dal giorno successivo all'ultima scrittura (o dalla
+           Data pro rata / da `date`, se successivi), con una scrittura al 31/12
+           per ogni anno. Nell'anno in corso si registra solo la parte di quota
+           annua non ancora ammortizzata, così una quota parziale (es. alla data
+           di una rivalutazione) non raddoppia l'anno.
+        4. Le scritture con data passata vengono registrate se il cespite è in
+           esercizio, come nel flusso standard.
+
+        Esempio con base 10.000 € e rate 20%:
+          2024 → 1.000 € (10%), 2025..2028 → 2.000 €, 2029 → 1.000 € residuo.
         """
         self.ensure_one()
 
-        # Cancella solo le bozze successive alla data di taglio
-        drafts = self.depreciation_move_ids.filtered(
+        self.depreciation_move_ids.filtered(
             lambda m: m.state == 'draft' and (m.date >= date if date else True)
-        )
-        drafts.unlink()
+        ).unlink()
 
-        posted_moves = self.depreciation_move_ids.filtered(
-            lambda m: m.state == 'posted'
-        ).sorted('date')
-
-        schedule = self._get_percentage_schedule()
-        if not schedule:
+        first_year_amount, annual_amount = self._get_percentage_amounts()
+        if self.currency_id.is_zero(annual_amount):
             _logger.warning(
                 "Cespite %s (id=%s): piano di ammortamento vuoto "
-                "(verificare valore depreciable e percentuale).",
+                "(verificare valore ammortizzabile e percentuale).",
                 self.name, self.id
             )
             return
 
-        # Il piano parte dalla "Data pro rata" (nessun pro rata sugli importi).
-        start_date = self._get_percentage_start_date()
-        last_posted_date = posted_moves[-1].date if posted_moves else False
+        active_moves = self._get_percentage_active_moves()
+        residual = self.currency_id.round(
+            self.total_depreciable_value
+            - self.already_depreciated_amount_import
+            - sum(active_moves.mapped('depreciation_value'))
+        )
+
+        current = self._get_percentage_start_date()
+        if active_moves:
+            current = max(current, max(active_moves.mapped('date')) + datetime.timedelta(days=1))
+        if date:
+            current = max(current, date)
 
         move_vals_list = []
-        for i, amount in enumerate(schedule):
-            if self.currency_id.is_zero(amount):
-                continue
+        # Limite di sicurezza contro cicli infiniti (es. percentuali minime).
+        for _year in range(200):
+            if self.currency_id.compare_amounts(residual, 0) <= 0:
+                break
 
-            year = start_date.year + i
-
-            # Data fine anno fiscale (31/12) — regola TUIR
-            dep_date = datetime.date(year, 12, 31)
-
-            # Rata già coperta da una mossa registrata
-            if last_posted_date and dep_date <= last_posted_date:
-                continue
-
-            # Inizio del periodo: primo gennaio dell'anno (o Data pro rata nel primo anno)
-            if i == 0:
-                dep_beginning_date = start_date
-            else:
-                dep_beginning_date = datetime.date(year, 1, 1)
-
-            days_in_period = (dep_date - dep_beginning_date).days + 1
-
-            move_vals_list.append(
-                self.env['account.move']._prepare_move_for_asset_depreciation({
-                    'amount': amount,
-                    'asset_id': self,
-                    'depreciation_beginning_date': dep_beginning_date,
-                    'date': dep_date,
-                    'asset_number_days': days_in_period,
-                    'asset_move_type': 'depreciation',
-                })
+            year_end = datetime.date(current.year, 12, 31)
+            quota_left = (
+                self._get_percentage_year_quota(current.year)
+                - self._get_percentage_depreciated_in_year(current.year)
             )
+            amount = self.currency_id.round(min(max(quota_left, 0.0), residual))
+
+            if not self.currency_id.is_zero(amount):
+                move_vals_list.append(
+                    self.env['account.move']._prepare_move_for_asset_depreciation({
+                        'amount': amount,
+                        'asset_id': self,
+                        'depreciation_beginning_date': current,
+                        'date': year_end,
+                        'asset_number_days': (year_end - current).days + 1,
+                        'asset_move_type': 'depreciation',
+                    })
+                )
+                residual = self.currency_id.round(residual - amount)
+
+            current = year_end + datetime.timedelta(days=1)
 
         if move_vals_list:
             new_moves = self.env['account.move'].create(move_vals_list)
-            # Posta automaticamente i movimenti passati per i cespiti in esercizio,
-            # coerentemente con il comportamento standard di Odoo 18.
+            # Registra i movimenti passati per i cespiti in esercizio,
+            # coerentemente con il comportamento standard.
             if self.state == 'open':
                 new_moves._post()
