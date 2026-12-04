@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!--
+        Popup "Modifica cespite": con il metodo 'percentage' la Durata (anni)
+        viene nascosta e al suo posto si modifica la percentuale annua.
+    -->
+    <record id="asset_modify_form_percentage" model="ir.ui.view">
+        <field name="name">asset.modify.form.percentage</field>
+        <field name="model">asset.modify</field>
+        <field name="inherit_id" ref="account_asset.asset_modify_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//label[@for='method_number']" position="attributes">
+                <attribute name="invisible" add="asset_method == 'percentage'" separator=" or "/>
+            </xpath>
+            <xpath expr="//field[@name='method_number']/parent::div" position="attributes">
+                <attribute name="invisible" add="asset_method == 'percentage'" separator=" or "/>
+            </xpath>
+            <xpath expr="//field[@name='method_number']/parent::div" position="after">
+                <field name="asset_method" invisible="1"/>
+                <field name="method_progress_factor"
+                       widget="percentage"
+                       invisible="asset_method != 'percentage' or modify_action not in ('modify', 'resume')"
+                       required="asset_method == 'percentage' and modify_action in ('modify', 'resume')"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

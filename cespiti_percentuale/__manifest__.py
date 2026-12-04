@@ -1,6 +1,6 @@
 {
     'name': 'Calcolo cespiti su base percentuale',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'category': 'Accounting',
     'summary': (
         'Ammortamento cespiti con percentuale fiscale italiana (art. 102 TUIR): primo anno al 50%. '
@@ -14,6 +14,7 @@
     'depends': ['account_asset'],
     'data': [
         'views/account_asset_views.xml',
+        'wizard/asset_modify_views.xml',
     ],
     'installable': True,
     'application': False,
