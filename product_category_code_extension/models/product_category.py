@@ -13,7 +13,9 @@ class ProductCategory(models.Model):
     codice_complessivo = fields.Char(
         string='Codice complessivo',
         help='Codice complessivo della categoria',
-        readonly=True
+        compute='_compute_codice_complessivo',
+        store=True,
+        recursive=True,
     )
     
     livello = fields.Integer(
@@ -35,8 +37,16 @@ class ProductCategory(models.Model):
                 parent = parent.parent_id
             record.livello = level
 
+    @api.depends('codice', 'parent_id.codice_complessivo')
+    def _compute_codice_complessivo(self):
+        """Codice complessivo della categoria superiore seguito dal codice della categoria"""
+        for record in self:
+            record.codice_complessivo = (
+                (record.parent_id.codice_complessivo or '') + (record.codice or '')
+            ) or False
+
     def write(self, vals):
-        """Aggiorna codici quando parent_id cambia"""
+        """Verifica codici duplicati e gerarchie circolari"""
         
         for record in self:
             if(record["codice"] and record["codice"].strip() != ''):
@@ -53,34 +63,7 @@ class ProductCategory(models.Model):
                     if record.id in parent._get_all_parent_ids():
                         raise ValidationError("Non è possibile creare una gerarchia circolare!")
         
-        result = super().write(vals)
-        
-        if 'parent_id' in vals or 'codice' in vals:
-            # Rigenera codici per record che hanno cambiato genitore o codice
-            for record in self:
-                record._update_codice_complessivo()
-                # Aggiorna figli ricorsivamente
-                record._update_children_codes()
-        
-        return result
-
-    def _update_codice_complessivo(self):
-        """Aggiorna il codice complessivo basato sulla gerarchia"""
-        for record in self:
-            if not record.parent_id:
-                # Livello 1: codice complessivo = codice semplice
-                record.codice_complessivo = record.codice
-            else:
-                # Livello > 1: codice complessivo = codice del genitore + codice semplice
-                record.codice_complessivo = (record.parent_id.codice_complessivo if record.parent_id.codice_complessivo else '') + (record.codice if record.codice else '')
-
-    def _update_children_codes(self):
-        """Aggiorna codici dei figli ricorsivamente"""
-        for record in self:
-            children = self.search([('parent_id', '=', record.id)])
-            for child in children:
-                child._update_codice_complessivo()
-                child._update_children_codes()
+        return super().write(vals)
 
     def _get_all_parent_ids(self):
         """Restituisce tutti gli ID dei genitori nella gerarchia"""
