@@ -1,3 +1,5 @@
+import pytz
+
 from odoo import models, fields, api
 
 class StockPicking(models.Model):
@@ -31,3 +33,23 @@ class StockPicking(models.Model):
         help="Sequenza di consegna nel giro",
         groups='delivery_rounds.group_delivery_rounds_user',
     )
+
+    data_giro = fields.Char(
+        string="Data e giro",
+        compute='_compute_data_giro',
+        store=True,
+        readonly=True,
+        help="Data programmata (anno-mese-giorno) e nome del giro, in un unico valore: "
+             "permette di raggruppare per data e giro con un solo livello (es. nel "
+             "Codice a barre, che usa solo il primo raggruppamento).",
+    )
+
+    @api.depends('scheduled_date', 'sale_id.giro_id', 'sale_id.giro_id.name')
+    def _compute_data_giro(self):
+        tz = pytz.timezone('Europe/Rome')
+        for picking in self:
+            giorno = ''
+            if picking.scheduled_date:
+                giorno = pytz.utc.localize(picking.scheduled_date).astimezone(tz).strftime('%Y-%m-%d')
+            giro = picking.sale_id.giro_id.name or 'Senza giro'
+            picking.data_giro = '%s · %s' % (giorno, giro)

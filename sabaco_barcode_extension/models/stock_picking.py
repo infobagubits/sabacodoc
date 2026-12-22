@@ -35,6 +35,27 @@ class StockPicking(models.Model):
         currency_field='currency_id',
         help='Totale imponibile + Iva (quantità ricevute).')
 
+    # Stato di preparazione delle consegne: si attiva appena almeno una riga
+    # viene "picked" (scansione barcode o spunta manuale).
+    preparation_status = fields.Selection(
+        [('in_preparazione', 'In preparazione')],
+        string='Preparazione',
+        compute='_compute_preparation_status',
+        store=True,
+        help="Impostato sulle consegne in corso quando almeno un prodotto è stato "
+             "inserito (prelevato) tramite barcode.",
+    )
+
+    @api.depends('state', 'picking_type_code', 'move_line_ids.picked')
+    def _compute_preparation_status(self):
+        for picking in self:
+            in_progress = (
+                picking.picking_type_code == 'outgoing'
+                and picking.state in ('confirmed', 'waiting', 'assigned')
+                and any(picking.move_line_ids.mapped('picked'))
+            )
+            picking.preparation_status = 'in_preparazione' if in_progress else False
+
     def _get_fields_stock_barcode(self):
         """Estende i campi inviati al client barcode per includere origin, documento fornitore e totali."""
         fields = super()._get_fields_stock_barcode()

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form: badge "In preparazione" accanto alla barra di stato -->
+    <record id="stock_picking_form_preparation_status" model="ir.ui.view">
+        <field name="name">stock.picking.form.preparation.status</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="before">
+                <div class="px-3 pt-2" invisible="not preparation_status">
+                    <field name="preparation_status" widget="badge" decoration-warning="preparation_status == 'in_preparazione'"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Lista: colonna con badge -->
+    <record id="stock_picking_list_preparation_status" model="ir.ui.view">
+        <field name="name">stock.picking.list.preparation.status</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="preparation_status" widget="badge" optional="show"
+                       decoration-warning="preparation_status == 'in_preparazione'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Ricerca: filtro -->
+    <record id="stock_picking_search_preparation_status" model="ir.ui.view">
+        <field name="name">stock.picking.search.preparation.status</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_internal_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='available']" position="after">
+                <filter name="in_preparazione" string="In preparazione"
+                        domain="[('preparation_status', '=', 'in_preparazione')]"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
