@@ -36,6 +36,20 @@ class ProductTemplate(models.Model):
             record.default_code = record._generate_default_code()
         
         return record
+
+    def write(self, vals):
+        """Genera il default_code mancante quando il prodotto viene salvato con una categoria codificata."""
+        res = super().write(vals)
+        # Un prodotto alla volta: ogni codice assegnato conta per il sequenziale del successivo.
+        for product in self:
+            if (
+                not product.default_code
+                and product.categ_id.codice_complessivo
+                # Con più varianti il codice del template resta sempre vuoto (core).
+                and len(product.product_variant_ids) == 1
+            ):
+                product.default_code = product._generate_default_code()
+        return res
     
     def _generate_default_code(self):
         """
