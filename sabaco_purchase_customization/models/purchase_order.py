@@ -11,7 +11,14 @@ class PurchaseOrder(models.Model):
         ('Famù - Parco', 'Famù - Parco'),
         ('Famù - Magazzino Centrale', 'Famù - Magazzino Centrale')
     ])
-    
+
+    @api.depends()
+    def _compute_date_planned(self):
+        """La data di ricezione va inserita solo manualmente: non viene più
+        calcolata come la minima data prevista delle righe."""
+        for order in self:
+            order.date_planned = False
+
     def write(self, vals):
         """
         Intercetta quando lo stato cambia a 'purchase' e aggiorna i campi di storico nelle linee

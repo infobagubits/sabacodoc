@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Aggiunge il pulsante "Valida senza residuo" al dialog di trasferimento incompleto -->
+    <t t-inherit="stock_barcode.BackorderDialog" t-inherit-mode="extension">
+        <xpath expr="//button[@t-on-click.prevent='_onApply']" position="after">
+            <button class="btn btn-secondary" t-on-click.prevent="_onApplyNoBackorder">Valida senza residuo</button>
+        </xpath>
+    </t>
+
+</templates>
