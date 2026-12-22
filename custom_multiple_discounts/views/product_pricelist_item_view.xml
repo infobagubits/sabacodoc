@@ -43,4 +43,18 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Regole sul prezzo aperte dal prodotto (pulsante "Regole sul prezzo") -->
+    <record id="product_pricelist_item_tree_view_from_product_multiple_discounts" model="ir.ui.view">
+        <field name="name">product.pricelist.item.list.from.product.multiple.discounts</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_tree_view_from_product"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='fixed_price']" position="after">
+                <field name="discount1"/>
+                <field name="discount2"/>
+                <field name="discount3"/>
+            </xpath>
+        </field>
+    </record>
 </odoo>
