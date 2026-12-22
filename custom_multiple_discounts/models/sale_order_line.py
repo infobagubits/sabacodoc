@@ -3,9 +3,34 @@ from odoo import models, fields, api
 class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
 
-    discount1 = fields.Float(string="Sc. 1%", default=0.0)
-    discount2 = fields.Float(string="Sc. 2%", default=0.0)
-    discount3 = fields.Float(string="Sc. 3%", default=0.0)
+    # Gli sconti vengono riportati dalla regola del listino e restano modificabili
+    discount1 = fields.Float(
+        string="Sc. 1%", default=0.0,
+        compute='_compute_discounts_from_pricelist', store=True, readonly=False)
+    discount2 = fields.Float(
+        string="Sc. 2%", default=0.0,
+        compute='_compute_discounts_from_pricelist', store=True, readonly=False)
+    discount3 = fields.Float(
+        string="Sc. 3%", default=0.0,
+        compute='_compute_discounts_from_pricelist', store=True, readonly=False)
+
+    @api.depends('product_id', 'pricelist_item_id')
+    def _compute_discounts_from_pricelist(self):
+        param_value = self.env['ir.config_parameter'].sudo().get_param('sale.enable_multiple_discounts', 'False')
+        is_enabled = param_value in ('True', '1', 'true')
+        for line in self:
+            item = line.pricelist_item_id
+            if is_enabled and item and not line.display_type:
+                line.discount1 = item.discount1
+                line.discount2 = item.discount2
+                line.discount3 = item.discount3
+            elif not line.product_id:
+                line.discount1 = line.discount2 = line.discount3 = 0.0
+            else:
+                # nessuna regola: si mantengono eventuali valori già presenti
+                line.discount1 = line.discount1 or 0.0
+                line.discount2 = line.discount2 or 0.0
+                line.discount3 = line.discount3 or 0.0
 
     # Field that controls visibility via invisibility, if not already existing
     multiple_discounts_enabled = fields.Boolean(

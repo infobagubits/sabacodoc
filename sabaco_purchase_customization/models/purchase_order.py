@@ -11,7 +11,12 @@ class PurchaseOrder(models.Model):
         ('Famù - Parco', 'Famù - Parco'),
         ('Famù - Magazzino Centrale', 'Famù - Magazzino Centrale')
     ])
-    
+
+    # La data di ricezione va inserita solo manualmente: si toglie il calcolo
+    # standard (minima data prevista delle righe), così non viene mai ricalcolata
+    # né azzerata quando si seleziona un prodotto.
+    date_planned = fields.Datetime(compute=False, readonly=False)
+
     def write(self, vals):
         """
         Intercetta quando lo stato cambia a 'purchase' e aggiorna i campi di storico nelle linee

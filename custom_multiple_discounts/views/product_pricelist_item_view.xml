@@ -1,0 +1,46 @@
+<odoo>
+    <!-- Regola listino (form) -->
+    <record id="product_pricelist_item_form_view_multiple_discounts" model="ir.ui.view">
+        <field name="name">product.pricelist.item.form.multiple.discounts</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//label[@for='percent_price']" position="before">
+                <label for="discount1" string="Sconti %" invisible="compute_price != 'fixed'"/>
+                <div class="o_row" invisible="compute_price != 'fixed'">
+                    <field name="discount1" placeholder="Sc. 1"/>
+                    <field name="discount2" placeholder="Sc. 2"/>
+                    <field name="discount3" placeholder="Sc. 3"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Regole listino (lista autonoma) -->
+    <record id="product_pricelist_item_tree_view_multiple_discounts" model="ir.ui.view">
+        <field name="name">product.pricelist.item.list.multiple.discounts</field>
+        <field name="model">product.pricelist.item</field>
+        <field name="inherit_id" ref="product.product_pricelist_item_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='price']" position="after">
+                <field name="discount1" optional="show"/>
+                <field name="discount2" optional="show"/>
+                <field name="discount3" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Regole nel form del listino -->
+    <record id="product_pricelist_view_multiple_discounts" model="ir.ui.view">
+        <field name="name">product.pricelist.form.multiple.discounts</field>
+        <field name="model">product.pricelist</field>
+        <field name="inherit_id" ref="product.product_pricelist_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='item_ids']/list/field[@name='price']" position="after">
+                <field name="discount1" optional="show"/>
+                <field name="discount2" optional="show"/>
+                <field name="discount3" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

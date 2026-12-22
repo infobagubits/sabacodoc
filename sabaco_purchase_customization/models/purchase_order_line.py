@@ -4,6 +4,15 @@ from datetime import datetime
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 
+    @api.model
+    def _get_date_planned(self, seller, po=False):
+        """Se la data di ricezione dell'ordine è stata inserita, le righe la
+        ereditano invece di calcolarla da data ordine + lead time fornitore."""
+        order = po or self.order_id
+        if order and order.date_planned:
+            return order.date_planned
+        return super()._get_date_planned(seller, po=po)
+
     # Campo testo libero per UdM acquisto libera (modificabile)
     purchase_uom_free = fields.Char(
         string='UdM acquisto libera',

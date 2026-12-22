@@ -6,6 +6,12 @@
         <field name="inherit_id" ref="purchase.purchase_order_form" />
         <field name="model">purchase.order</field>
         <field name="arch" type="xml">
+            <!-- Partner: niente creazione da qui e niente suggerimenti con autocompletamento -->
+            <xpath expr="//field[@name='partner_id'][@widget='res_partner_many2one']" position="attributes">
+                <attribute name="widget">many2one</attribute>
+                <attribute name="options">{'no_create': True, 'no_quick_create': True, 'no_create_edit': True}</attribute>
+            </xpath>
+
             <xpath expr="//field[@name='partner_ref']"
                 position="after">
                 <field name="purchase_order_for" readonly="state in ['done','cancelled']" />

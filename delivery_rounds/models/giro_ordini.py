@@ -263,10 +263,6 @@ class GiroOrdineRiga(models.Model):
     
     def action_criar_ordini_giro(self):
         self.ensure_one()
-        # Ottiene il listino prezzi predefinito dell'azienda corrente
-        pricelist = self.env['product.pricelist'].search(
-            [('company_id', '=', self.env.company.id)], limit=1)
-        
         return {
             'type': 'ir.actions.act_window',
             'name': 'Nuovo Ordine',
@@ -277,7 +273,6 @@ class GiroOrdineRiga(models.Model):
                 'default_partner_id': self.partner_id.id,
                 'default_giro_id': self.giro_id.id,
                 'default_sequenza_consegna': self.sequence,
-                'default_pricelist_id': pricelist.id,
             },
         }
 

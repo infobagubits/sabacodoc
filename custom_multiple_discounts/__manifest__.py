@@ -1,7 +1,7 @@
 {
 
     'name': 'Custom Multiple Discounts',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Uncategorized',
     'summary': 'Crea il campo sconti multipli e configura la pagina di vendita per ricevere la nuova funzionalità.',
     'sequence': '0',
@@ -17,6 +17,7 @@
             'views/purchase_config_settings_view.xml',
             'views/purchase_order_line_view.xml',
             'views/product_supplierinfo_view.xml',
+            'views/product_pricelist_item_view.xml',
     ],
     'installable': True,
     'application': True,
