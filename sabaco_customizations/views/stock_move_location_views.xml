@@ -46,4 +46,16 @@
             </xpath>
         </field>
     </record>
+
+    <!-- Trasferimento (stock.picking) - form: ubicazione di origine solo fisica -->
+    <record id="view_picking_form_physical_locations" model="ir.ui.view">
+        <field name="name">stock.picking.form.physical.locations</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_id'][@groups='stock.group_stock_multi_locations']" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

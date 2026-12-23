@@ -16,4 +16,18 @@
             </t>
         </xpath>
     </template>
+
+    <!-- Colli e Pallet: mostrati nel PDF solo se diversi da 0 -->
+    <template id="report_ddt_view_sabaco_parcels_pallets" inherit_id="l10n_it_stock_ddt.report_ddt_view">
+        <xpath expr="//td[span[@t-field='o.l10n_it_parcels']]/.." position="replace">
+            <tr t-if="o.l10n_it_parcels">
+                <td>Colli</td>
+                <td><span t-field="o.l10n_it_parcels"/></td>
+            </tr>
+            <tr t-if="o.l10n_it_pallets">
+                <td>Pallet</td>
+                <td><span t-field="o.l10n_it_pallets"/></td>
+            </tr>
+        </xpath>
+    </template>
 </odoo>

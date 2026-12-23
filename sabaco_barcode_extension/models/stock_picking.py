@@ -6,6 +6,9 @@ from odoo import api, fields, models
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
+    # Colli: di default 0 (il core Odoo usa 1)
+    l10n_it_parcels = fields.Integer(default=0)
+
     l10n_it_pallets = fields.Integer(
         string='Pallet',
         copy=False,
