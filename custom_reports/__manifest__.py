@@ -1,6 +1,6 @@
 {
     "name": "Sabaco Custom Reports",
-    'version': '18.0.1.6.5',
+    'version': '18.0.1.6.7',
     "summary": "Customize reports",
     "category": "Reporting",
     'author': 'Bagubits SRLS',
@@ -9,6 +9,8 @@
     "license": "LGPL-3",
     "depends": ["web", "sale_stock", "l10n_it_stock_ddt"],
     "data": [
+        "security/ir.model.access.csv",
+        "wizard/stock_bordero_wizard_views.xml",
         "views/external_layout_bubble.xml",
         "views/report_purchaseorder_document.xml",
         "views/report_purchasequotation_document.xml",
@@ -16,6 +18,7 @@
         "views/address_layout.xml",
         "views/report_invoice_document.xml",
         "views/report_ddt_document.xml",
+        "views/stock_picking_actions.xml",
     ],
     "installable": True,
     "application": False
