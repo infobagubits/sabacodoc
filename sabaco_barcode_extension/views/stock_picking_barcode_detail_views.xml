@@ -75,6 +75,7 @@
                             <field name="l10n_it_transport_method" readonly="state in ['cancel', 'done']"/>
                             <field name="l10n_it_transport_method_details" readonly="state in ['cancel', 'done']"/>
                             <field name="l10n_it_parcels" readonly="state in ['cancel', 'done']"/>
+                            <field name="l10n_it_pallets" readonly="state in ['cancel', 'done']"/>
                         </group>
                     </group>
                 </xpath>
