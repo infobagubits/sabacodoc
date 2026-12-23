@@ -21,17 +21,17 @@ class StockPicking(models.Model):
         'giri.ordine',
         string="Giro di Consegna",
         related='sale_id.giro_id',
+        store=True,
         readonly=True,
         help="Giro di consegna associato a questo picking",
-        groups='delivery_rounds.group_delivery_rounds_user',
     )
 
     sequenza_consegna = fields.Integer(
         string="Sequenza di Consegna",
         related='sale_id.sequenza_consegna',
+        store=True,
         readonly=True,
         help="Sequenza di consegna nel giro",
-        groups='delivery_rounds.group_delivery_rounds_user',
     )
 
     data_giro = fields.Char(

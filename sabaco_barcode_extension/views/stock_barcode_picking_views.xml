@@ -11,6 +11,9 @@
                 <xpath expr="//kanban[hasclass('o_kanban_mobile')]" position="inside">
                     <field name="origin"/>
                     <field name="purchase_order_note"/>
+                    <!-- Necessari per il raggruppamento "Data e giro" (delivery_rounds) -->
+                    <field name="data_giro"/>
+                    <field name="giro_id"/>
                 </xpath>
                 <!-- Sostituisce il bottone del nome per aggiungere origin sopra -->
                 <xpath expr="//button[@name='action_open_picking_client_action']" position="replace">

@@ -25,6 +25,7 @@
         'stock_barcode_product_expiry',
         'l10n_it_stock_ddt',
         'stock_delivery',
+        'delivery_rounds',
     ],
     'data': [
         'report/ddt_report_inherit.xml',
