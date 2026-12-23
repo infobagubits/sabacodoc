@@ -1,6 +1,7 @@
 import base64
 import logging
 import os
+import re
 import subprocess
 import tempfile
 
@@ -185,6 +186,31 @@ class AccountMove(models.Model):
             "Su Odoo.sh dovrebbe essere gia' installato."
         ))
 
+    @api.model
+    def _extract_xml_from_bytes(self, data):
+        """Ritorna i bytes XML contenuti in `data` (anche con byte spuri
+        prima/dopo, BOM, o dentro un involucro binario), oppure None."""
+        if not data:
+            return None
+        for bom in (b'\xef\xbb\xbf',):
+            if data.startswith(bom):
+                data = data[len(bom):]
+        start = data.find(b'<?xml')
+        if start < 0:
+            start = data.find(b'<p:FatturaElettronica')
+        if start < 0:
+            start = data.find(b'<FatturaElettronica')
+        if start < 0:
+            m = re.search(rb'<[A-Za-z0-9_]+:FatturaElettronica[\s>]', data)
+            start = m.start() if m else -1
+        if start < 0:
+            return None
+        xml = data[start:]
+        end = re.search(rb'</([A-Za-z0-9_]+:)?FatturaElettronica>', xml)
+        if not end:
+            return None
+        return xml[:end.end()]
+
     def _normalize_edi_xml(self, raw):
         """
         Normalizza un contenuto grezzo in bytes XML della fattura elettronica.
@@ -219,24 +245,48 @@ class AccountMove(models.Model):
             if decoded.startswith('<'):
                 return decoded.encode('utf-8')
 
-        # Contenuto firmato (.p7m): estrai l'XML dall'involucro PKCS#7
-        if remove_signature is None:
-            _logger.warning(
-                "Contenuto non XML e remove_signature non disponibile "
-                "(dipendenza mancante, es. pyOpenSSL): impossibile decodificare "
-                "il file .p7m (account.move id=%s).", self.id,
-            )
-            return None
+        # Contenuto firmato (.p7m): estrai l'XML dall'involucro PKCS#7.
+        # Candidati: contenuto grezzo e, se sembra base64 (p7m codificato
+        # in base64 o PEM), la sua versione decodificata.
+        candidates = [raw]
         try:
-            unwrapped = remove_signature(raw)
-        except Exception as e:
-            _logger.warning(
-                "Rimozione firma .p7m fallita (account.move id=%s): %s", self.id, e,
+            text = b''.join(
+                line for line in raw.strip().splitlines()
+                if not line.startswith(b'-----')
             )
+            decoded = base64.b64decode(text, validate=False)
+            if decoded and decoded != raw:
+                candidates.append(decoded)
+        except Exception:
+            pass
+
+        for candidate in candidates:
             unwrapped = None
-        if unwrapped and unwrapped.strip().startswith(b'<'):
-            _logger.info("XML estratto dall'involucro firmato .p7m (id=%s)", self.id)
-            return unwrapped
+            if remove_signature is not None:
+                try:
+                    unwrapped = remove_signature(candidate)
+                except Exception as e:
+                    _logger.warning(
+                        "Rimozione firma .p7m fallita (account.move id=%s): %s",
+                        self.id, e,
+                    )
+            xml = self._extract_xml_from_bytes(unwrapped) if unwrapped else None
+            if not xml:
+                # Ultima risorsa: cerca l'XML in chiaro dentro l'involucro
+                # (le firme CAdES contengono l'XML originale non cifrato).
+                xml = self._extract_xml_from_bytes(candidate)
+            if xml:
+                _logger.info("XML estratto dall'involucro firmato .p7m (id=%s)", self.id)
+                return xml
+
+        _logger.warning(
+            "Diagnostica .p7m (id=%s): %d byte, primi 32 byte hex=%s, "
+            "ascii=%r, contiene '<?xml'=%s, contiene 'FatturaElettronica'=%s, "
+            "contiene 'FatturaElettronica' UTF-16=%s",
+            self.id, len(raw), raw[:32].hex(), raw[:48],
+            b'<?xml' in raw, b'FatturaElettronica' in raw,
+            'FatturaElettronica'.encode('utf-16-le') in raw,
+        )
         _logger.warning(
             "remove_signature non ha prodotto un XML valido per il file .p7m "
             "(account.move id=%s). Contenuto probabilmente non e' un PKCS#7 valido "

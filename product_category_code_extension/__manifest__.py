@@ -1,6 +1,6 @@
 {
     'name': 'Estensione Codici Categoria Prodotto',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'sequence': 0,
     'category': 'Inventory/Inventory',
     'summary': 'Aggiunge campi codice, codice complessivo e livello per le categorie prodotto',
