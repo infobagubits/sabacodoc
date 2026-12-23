@@ -73,7 +73,7 @@
                             <field name="l10n_it_ddt_number" readonly="1"/>
                             <field name="l10n_it_transport_reason" readonly="state in ['cancel', 'done']"/>
                             <field name="l10n_it_transport_method" readonly="state in ['cancel', 'done']"/>
-                            <field name="l10n_it_transport_method_details" readonly="state in ['cancel', 'done']"/>
+                            <field name="l10n_it_transport_method_details" string="Nota di trasporto (tassative)" readonly="state in ['cancel', 'done']"/>
                             <field name="l10n_it_parcels" readonly="state in ['cancel', 'done']"/>
                             <field name="l10n_it_pallets" readonly="state in ['cancel', 'done']"/>
                         </group>

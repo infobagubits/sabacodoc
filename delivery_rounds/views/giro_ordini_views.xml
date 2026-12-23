@@ -122,6 +122,7 @@
             <!-- Adiciona o campo commitment_date depois do partner_id -->
             <field name="partner_id" position="after">
                 <field name="commitment_date"/>
+                <field name="data_consegna_cliente" readonly="state == 'cancel' or locked"/>
             </field>
         </field>
     </record>
