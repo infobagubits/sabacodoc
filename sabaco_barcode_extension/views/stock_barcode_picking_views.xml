@@ -14,6 +14,7 @@
                     <!-- Necessari per il raggruppamento "Data e giro" (delivery_rounds) -->
                     <field name="data_giro"/>
                     <field name="giro_id"/>
+                    <field name="sequenza_consegna"/>
                 </xpath>
                 <!-- Sostituisce il bottone del nome per aggiungere origin sopra -->
                 <xpath expr="//button[@name='action_open_picking_client_action']" position="replace">
@@ -25,6 +26,9 @@
                         <!-- Nome del picking (bottone originale) -->
                         <button class="btn btn-link p-0 text-black text-start" name="action_open_picking_client_action" type="object">
                             <field name="name" class="fw-bold fs-5"/>
+                            <span t-if="record.sequenza_consegna.raw_value" class="fw-bold fs-5">
+                                (<field name="sequenza_consegna"/>)
+                            </span>
                         </button>
                     </div>
                 </xpath>
