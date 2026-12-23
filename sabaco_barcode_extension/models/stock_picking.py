@@ -62,6 +62,7 @@ class StockPicking(models.Model):
         fields.append('origin')
         fields.append('supplier_document_number')
         fields.append('supplier_document_date')
+        fields.append('is_reso_picking')
         fields.append('totale_imponibile_barcode')
         fields.append('iva_barcode')
         fields.append('totale_ivato_barcode')

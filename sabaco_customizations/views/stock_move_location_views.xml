@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ubicazioni di origine/destinazione: solo ubicazioni fisiche (tipo Interna) -->
+
+    <!-- Movimenti di magazzino (stock.move) - form -->
+    <record id="view_move_form_physical_locations" model="ir.ui.view">
+        <field name="name">stock.move.form.physical.locations</field>
+        <field name="model">stock.move</field>
+        <field name="inherit_id" ref="stock.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_id'][not(@invisible)]" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location_dest_id'][not(@invisible)]" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Righe movimento (stock.move.line) - form -->
+    <record id="view_move_line_form_physical_locations" model="ir.ui.view">
+        <field name="name">stock.move.line.form.physical.locations</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_id'][@groups]" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location_dest_id'][@groups]" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Righe movimento (stock.move.line) - lista dettagliata -->
+    <record id="view_move_line_tree_detailed_physical_locations" model="ir.ui.view">
+        <field name="name">stock.move.line.list.detailed.physical.locations</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_tree_detailed"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='location_id']" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location_dest_id']" position="attributes">
+                <attribute name="domain">[('usage', '=', 'internal')]</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

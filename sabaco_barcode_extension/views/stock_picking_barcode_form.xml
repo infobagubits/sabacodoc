@@ -9,14 +9,15 @@
             <field name="arch" type="xml">
                 <!-- Aggiunge i campi documento fornitore dopo origin, visibili solo per ricezioni -->
                 <xpath expr="//field[@name='origin']" position="after">
+                    <field name="is_reso_picking" invisible="1"/>
                     <field name="supplier_document_number" 
                            string="Num. doc. fornitore"
                            placeholder="Inserire numero documento"
-                           invisible="picking_type_code != 'incoming'"
+                           invisible="picking_type_code != 'incoming' or is_reso_picking"
                            readonly="state in ['cancel', 'done']"/>
                     <field name="supplier_document_date" 
                            string="Data doc. fornitore"
-                           invisible="picking_type_code != 'incoming'"
+                           invisible="picking_type_code != 'incoming' or is_reso_picking"
                            readonly="state in ['cancel', 'done']"/>
                 </xpath>
             </field>
