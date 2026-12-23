@@ -3,3 +3,4 @@ access_giri_ordine_user,giri.ordine.user,model_giri_ordine,delivery_rounds.group
 access_giri_ordine_manager,giri.ordine.manager,model_giri_ordine,delivery_rounds.group_delivery_rounds_manager,1,1,1,1
 access_giri_ordine_riga_user,giri.ordine.riga.user,model_giri_ordine_riga,delivery_rounds.group_delivery_rounds_user,1,1,1,1
 access_giri_ordine_riga_manager,giri.ordine.riga.manager,model_giri_ordine_riga,delivery_rounds.group_delivery_rounds_manager,1,1,1,1
+access_giri_ordine_internal_read,giri.ordine.internal.read,model_giri_ordine,base.group_user,1,0,0,0

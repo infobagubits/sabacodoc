@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Campo Pallet sotto Colli nelle Informazioni DDT (backend) -->
+    <record id="view_picking_form_ddt_pallets" model="ir.ui.view">
+        <field name="name">stock.picking.form.ddt.pallets</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="l10n_it_stock_ddt.view_picking_form_inherit_l10n_it_ddt"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='l10n_it_parcels']" position="after">
+                <field name="l10n_it_pallets" readonly="state in ['cancel']"/>
+            </xpath>
+            <xpath expr="//field[@name='l10n_it_transport_method_details']" position="attributes">
+                <attribute name="string">Nota di trasporto (tassative)</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

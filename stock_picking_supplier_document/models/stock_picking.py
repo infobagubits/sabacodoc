@@ -23,11 +23,15 @@ class StockPicking(models.Model):
         store=False,
     )
 
-    @api.depends('move_ids.origin_returned_move_id')
+    @api.depends('move_ids.origin_returned_move_id', 'return_id', 'picking_type_id.name')
     def _compute_is_reso_picking(self):
         for picking in self:
-            picking.is_reso_picking = any(
-                m.origin_returned_move_id for m in picking.move_ids
+            type_name = (picking.picking_type_id.name or '').lower()
+            picking.is_reso_picking = (
+                bool(picking.return_id)
+                or any(m.origin_returned_move_id for m in picking.move_ids)
+                # Tipo di operazione dedicato ai resi (es. "Returns", "Resi")
+                or any(key in type_name for key in ('return', 'reso', 'resi'))
             )
 
     # Campo computado per mostrare il banner di avviso duplicato
@@ -37,7 +41,7 @@ class StockPicking(models.Model):
         store=False,
     )
 
-    @api.depends('supplier_document_number', 'partner_id', 'picking_type_id')
+    @api.depends('supplier_document_number', 'partner_id', 'picking_type_id', 'is_reso_picking')
     def _compute_duplicate_supplier_document_warning(self):
         """
         Calcola se esiste un documento duplicato e restituisce il messaggio di avviso.
@@ -45,6 +49,9 @@ class StockPicking(models.Model):
         for picking in self:
             picking.duplicate_supplier_document_warning = False
             
+            if picking.is_reso_picking:
+                continue
+
             if not picking.supplier_document_number or not picking.partner_id:
                 continue
             

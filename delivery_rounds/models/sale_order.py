@@ -4,6 +4,25 @@ class SaleOrder(models.Model):
     _inherit = 'sale.order'
     _order = 'sequenza_consegna, id'
 
+    data_consegna_cliente = fields.Date(
+        string="Data consegna al cliente",
+        compute='_compute_data_consegna_cliente',
+        store=True,
+        readonly=False,
+        precompute=True,
+        copy=False,
+        help="Data di consegna comunicata al cliente. Di default coincide con la "
+             "Data di consegna (giorno); resta modificabile a mano.",
+    )
+
+    @api.depends('commitment_date')
+    def _compute_data_consegna_cliente(self):
+        for order in self:
+            order.data_consegna_cliente = (
+                fields.Date.context_today(order, order.commitment_date)
+                if order.commitment_date else False
+            )
+
     giro_id = fields.Many2one(
         'giri.ordine',
         string="Giro di Consegna",
