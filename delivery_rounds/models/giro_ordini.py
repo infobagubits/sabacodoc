@@ -268,7 +268,7 @@ class GiroOrdineRiga(models.Model):
             'name': 'Nuovo Ordine',
             'res_model': 'sale.order',
             'view_mode': 'form',
-            'target': 'new',
+            'target': 'current',
             'context': {
                 'default_partner_id': self.partner_id.id,
                 'default_giro_id': self.giro_id.id,
