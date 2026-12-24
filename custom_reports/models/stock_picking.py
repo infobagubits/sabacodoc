@@ -63,8 +63,8 @@ class StockPicking(models.Model):
         return {
             "ddt_date": local_date(self.date_done or self.scheduled_date),
             "ddt_number": self.l10n_it_ddt_number,
-            "code": partner.ref or partner.commercial_partner_id.ref,
-            "name": partner.name or partner.commercial_partner_id.name,
+            "code": str(partner.id) if partner.id else False,
+            "name": partner.complete_name or partner.commercial_partner_id.name,
             "street": " - ".join(filter(None, (partner.street, partner.street2))),
             "zip": partner.zip,
             "city": partner.city,
@@ -74,7 +74,7 @@ class StockPicking(models.Model):
             "email": partner.email,
             "fresh_parcels": self.l10n_it_parcels,
             "fresh_kg": weight_kg,
-            "delivery_date": local_date(self.sale_id.commitment_date),
+            "delivery_date": self.sale_id.data_consegna_cliente,
             "notes": self.l10n_it_transport_method_details,
         }
 

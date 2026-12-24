@@ -1,13 +1,13 @@
 {
     "name": "Sabaco Custom Reports",
-    'version': '18.0.1.6.7',
+    'version': '18.0.1.6.8',
     "summary": "Customize reports",
     "category": "Reporting",
     'author': 'Bagubits SRLS',
     'maintainer': 'Bagubits SRLS',
     'website': 'https://bagubits.it',
     "license": "LGPL-3",
-    "depends": ["web", "sale_stock", "l10n_it_stock_ddt"],
+    "depends": ["web", "sale_stock", "l10n_it_stock_ddt", "delivery_rounds"],
     "data": [
         "security/ir.model.access.csv",
         "wizard/stock_bordero_wizard_views.xml",

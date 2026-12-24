@@ -25,7 +25,7 @@
                     Il conteggio include solo i pacchi di destinazione riconosciuti come pallet.
                     Verifica il totale del carico e correggilo se necessario.
                 </p>
-                <p>Il totale dei pallet comparirà solo sulla prima riga del borderò.</p>
+                <p>Il totale dei pallet sarà riportato su ogni riga del borderò.</p>
                 <footer>
                     <button name="action_download" string="Scarica Excel" type="object" class="btn-primary"/>
                     <button string="Annulla" special="cancel" class="btn-secondary"/>

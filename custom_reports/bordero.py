@@ -69,8 +69,7 @@ def build_bordero(rows, pallets):
             for col, (_, key, _, _) in enumerate(COLUMNS):
                 value = row.get(key)
                 if key == "pallets":
-                    # Totale del carico, una sola volta in T2.
-                    sheet.write(index, col, pallets if index == 1 else None, formats[col])
+                    sheet.write_number(index, col, pallets, formats[col])
                 elif key in ("total_parcels", "total_kg"):
                     unit = key.removeprefix("total_")
                     a, b, c = "NPR" if unit == "parcels" else "OQS"

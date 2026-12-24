@@ -1,3 +1,4 @@
+from datetime import date, datetime
 from io import BytesIO
 from xml.etree import ElementTree
 from zipfile import ZipFile
@@ -37,7 +38,33 @@ class TestBordero(TransactionCase):
             wizard.pallets = value
             self.assertEqual(wizard._get_pallets(), int(value))
 
-    def test_xlsx_fresh_only_and_single_pallet_total(self):
+    def test_delivery_address_and_customer_date(self):
+        company = self.env["res.partner"].new({"name": "Donac S.R.L.", "is_company": True})
+        address = self.env["res.partner"].new({
+            "parent_id": company, "name": "Cuneo", "type": "delivery",
+        })
+        customer_date = date(2026, 12, 28)
+        order = self.env["sale.order"].new({
+            "commitment_date": datetime(2026, 12, 24, 10),
+            "data_consegna_cliente": customer_date,
+        })
+        picking = self.env["stock.picking"].new({"partner_id": address, "sale_id": order})
+
+        row = picking._get_bordero_row(15)
+        self.assertEqual(row["name"], "Donac S.R.L., Cuneo")
+        self.assertEqual(row["delivery_date"], customer_date)
+        order.data_consegna_cliente = False
+        self.assertFalse(picking._get_bordero_row(15)["delivery_date"])
+
+    def test_partner_id_without_sale_order(self):
+        partner = self.env.company.partner_id
+        picking = self.env["stock.picking"].new({"partner_id": partner.id})
+        row = picking._get_bordero_row(15)
+        self.assertEqual(row["code"], str(partner.id))
+        self.assertEqual(row["name"], partner.complete_name)
+        self.assertFalse(row["delivery_date"])
+
+    def test_xlsx_fresh_only_and_pallets_on_every_row(self):
         rows = [
             {"fresh_parcels": 1, "fresh_kg": 15},
             {"fresh_parcels": 3, "fresh_kg": 12.5},
@@ -46,9 +73,8 @@ class TestBordero(TransactionCase):
             with ZipFile(BytesIO(build_bordero(rows, pallets))) as archive:
                 sheet = ElementTree.fromstring(archive.read("xl/worksheets/sheet1.xml"))
             cells = {c.get("r"): c for c in sheet.iterfind(".//{*}c")}
-            self.assertEqual(cells["T2"].findtext("{*}v"), str(pallets))
-            self.assertIsNone(cells["T3"].find("{*}v"))
             for i, row in enumerate(rows, start=2):
+                self.assertEqual(cells[f"T{i}"].findtext("{*}v"), str(pallets))
                 for col in "NORS":
                     self.assertIsNone(cells[f"{col}{i}"].find("{*}v"))
                 for col in "PL":
