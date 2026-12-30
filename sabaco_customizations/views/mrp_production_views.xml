@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Ordine di produzione: Ubicazione componenti e Ubicazione destinazione
+         spostate sotto il campo Distinta base (dalla scheda "Varie") -->
+    <record id="mrp_production_form_view_locations_under_bom" model="ir.ui.view">
+        <field name="name">mrp.production.form.locations.under.bom</field>
+        <field name="model">mrp.production</field>
+        <field name="inherit_id" ref="mrp.mrp_production_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Rimuove i campi dalla posizione originale (scheda Varie) -->
+            <xpath expr="//field[@name='location_src_id'][@groups='stock.group_stock_multi_locations']" position="replace"/>
+            <xpath expr="//field[@name='location_dest_id'][@groups='stock.group_stock_multi_locations'][@options]" position="replace"/>
+            <!-- Li inserisce sotto la Distinta base -->
+            <xpath expr="//div[@name='bom_div']" position="after">
+                <field name="location_src_id" groups="stock.group_stock_multi_locations"
+                       options="{'no_create': True}" readonly="state != 'draft'"/>
+                <field name="location_dest_id" groups="stock.group_stock_multi_locations"
+                       options="{'no_create': True}" readonly="state != 'draft'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

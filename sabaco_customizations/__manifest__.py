@@ -21,11 +21,12 @@
     'website': 'https://bagubits.it',
     'license': 'LGPL-3',
     'sequence': '0',
-    'depends': ['account', 'account_accountant', 'account_online_synchronization', 'l10n_it_edi', 'stock'],
+    'depends': ['account', 'account_accountant', 'account_online_synchronization', 'l10n_it_edi', 'stock', 'mrp'],
     'data': [
         'data/ir_config_parameter.xml',
         'views/account_move_views.xml',
         'views/stock_move_location_views.xml',
+        'views/mrp_production_views.xml',
     ],
     'installable': True,
     'application': False,

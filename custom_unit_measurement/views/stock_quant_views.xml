@@ -6,7 +6,7 @@
         <field name="arch" type="xml">
             <!-- Adiciona após o campo product_uom_id -->
             <xpath expr="//field[@name='product_uom_id']" position="after">
-                <field name="x_secondary_qty" string="Qtà Secondaria"/>
+                <field name="x_secondary_qty" string="Qtà Secondaria" readonly="not x_secondary_uom_id"/>
                 <field name="x_secondary_uom_id" string="U.M. Secondaria"/>
             </xpath>
         </field>
